@@ -18,8 +18,10 @@ export default defineConfig(({ command }) => {
     }
   }
 
+  // GitHub Pages can return a base path without a trailing slash.
+  const basePath = process.env.PAGES_BASE_PATH || '/'
   return {
-    base: process.env.PAGES_BASE_PATH || '/',
+    base: basePath.endsWith('/') ? basePath : basePath + '/',
     server: { host: 'localhost', port: 5173, strictPort: true },
     plugins: [
       react(),
