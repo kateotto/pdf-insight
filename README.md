@@ -69,7 +69,9 @@ Build sprawdza typy frontendu i API oraz tworzy statyczny frontend w `dist/`.
 - Plan Workers Free ma dzienną pulę 10 000 Neurons. Po jej wyczerpaniu dostęp do modelu
   wraca o 00:00 UTC. [Cennik Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/).
 - Do Cloudflare trafia odczytany tekst. Nazwę pliku i liczbę stron API dołącza do
-  zwalidowanego wyniku. Aplikacja nie zapisuje plików ani analiz.
+  zwalidowanego wyniku. Historia przechowuje pięć ostatnich wyników JSON w IndexedDB na
+  tym urządzeniu. Wyniki można ponownie otworzyć lub usunąć za pomocą przycisku
+  **Wyczyść historię**. Plik PDF i jego pełna treść zostają poza historią.
 - API dopuszcza cztery żądania na minutę z jednego adresu IP i raz ponawia odpowiedź, która
   nie przechodzi walidacji. Zapytanie do modelu ma limit 24 sekund na odpowiedź.
 - Trafność podsumowania zależy od jakości warstwy tekstowej PDF i odpowiedzi modelu.

@@ -25,7 +25,8 @@ button {
 }
 
 button:focus-visible,
-pre:focus-visible {
+pre:focus-visible,
+#result-title:focus-visible {
   outline: 3px solid #3c7659;
   outline-offset: 3px;
 }
@@ -345,6 +346,77 @@ button:disabled {
 
 .facts dd {
   margin: 0;
+}
+
+.history-panel {
+  grid-column: 1 / -1;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.history-header h2 {
+  margin-bottom: 4px;
+}
+
+.history-header p,
+.history-empty,
+.history-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.history-empty,
+.history-message:not(:empty) {
+  margin-top: 12px;
+}
+
+.history-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 14px 0 0;
+  list-style: none;
+}
+
+.history-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-entry span {
+  min-width: 0;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.history-entry time {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.history-entry:hover:not(:disabled),
+.history-entry[aria-pressed='true'] {
+  border-color: #b6c5b9;
+  background: var(--accent-light);
 }
 
 @media (max-width: 700px) {

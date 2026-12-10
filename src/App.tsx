@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { analyzePdf } from './api/analyze'
+import { AnalysisHistory } from './components/AnalysisHistory'
 import { AnalysisResult } from './components/AnalysisResult'
 import { PdfUpload } from './components/PdfUpload'
 import type { Analysis, Submission } from './lib/analysis'
+import { clearHistory, readHistory, saveToHistory } from './lib/history'
+import type { HistoryEntry } from './lib/history'
 import { readPdf, validateFile } from './lib/pdf'
 
 type Status =
@@ -10,16 +13,82 @@ type Status =
   | { kind: 'canceled' }
   | { kind: 'loading'; message: string }
   | { kind: 'error'; message: string; canRetry: boolean }
-  | { kind: 'success'; result: Analysis }
+  | { kind: 'success'; result: Analysis; historyId?: number }
 
 export default function App() {
   const [file, setFile] = useState<File>()
   const [submission, setSubmission] = useState<Submission>()
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const [history, setHistory] = useState<HistoryEntry[]>([])
+  const [historyMessage, setHistoryMessage] = useState('')
+  const [clearingHistory, setClearingHistory] = useState(false)
   const activeAnalysis = useRef<AbortController>(null)
+  const historyRequests = useRef(0)
+  const resultTitle = useRef<HTMLHeadingElement>(null)
   const busy = status.kind === 'loading'
 
   useEffect(() => () => activeAnalysis.current?.abort(), [])
+
+  useEffect(() => {
+    const request = ++historyRequests.current
+    let active = true
+    void readHistory().then(
+      (entries) => {
+        if (active && historyRequests.current === request) setHistory(entries)
+      },
+      () => {
+        if (active && historyRequests.current === request)
+          setHistoryMessage(
+            'Historia analiz jest niedostępna w tej przeglądarce.',
+          )
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function rememberAnalysis(result: Analysis) {
+    const request = ++historyRequests.current
+    try {
+      const id = await saveToHistory(result)
+      const entries = await readHistory()
+      if (historyRequests.current !== request) return
+      setHistory(entries)
+      setHistoryMessage('')
+      setStatus((current) =>
+        current.kind === 'success' && current.result === result
+          ? { ...current, historyId: id }
+          : current,
+      )
+    } catch {
+      if (historyRequests.current === request)
+        setHistoryMessage('Nie udało się zapisać wyniku w historii.')
+    }
+  }
+
+  function openAnalysis(entry: HistoryEntry) {
+    if (activeAnalysis.current) return
+    setStatus({ kind: 'success', result: entry.result, historyId: entry.id })
+    resultTitle.current?.focus()
+  }
+
+  async function removeHistory() {
+    const request = ++historyRequests.current
+    setClearingHistory(true)
+    try {
+      await clearHistory()
+      if (historyRequests.current === request) {
+        setHistory([])
+        setHistoryMessage('Historia została wyczyszczona.')
+      }
+    } catch {
+      if (historyRequests.current === request)
+        setHistoryMessage('Nie udało się wyczyścić historii.')
+    } finally {
+      setClearingHistory(false)
+    }
+  }
 
   function selectFiles(files: File[]) {
     if (activeAnalysis.current || files.length === 0) return
@@ -67,6 +136,7 @@ export default function App() {
       )
       controller.signal.throwIfAborted()
       setStatus({ kind: 'success', result })
+      void rememberAnalysis(result)
     } catch (error) {
       if (controller.signal.aborted) return
       setStatus({
@@ -119,7 +189,9 @@ export default function App() {
             className="panel result-panel"
             aria-labelledby="result-title"
           >
-            <h2 id="result-title">Wynik analizy</h2>
+            <h2 id="result-title" ref={resultTitle} tabIndex={-1}>
+              Wynik analizy
+            </h2>
             <div aria-live="polite" className="announcement">
               {status.kind === 'loading' && status.message}
               {status.kind === 'success' && 'Analiza gotowa.'}
@@ -163,6 +235,17 @@ export default function App() {
               <AnalysisResult result={status.result} />
             )}
           </section>
+          <AnalysisHistory
+            entries={history}
+            selectedId={
+              status.kind === 'success' ? status.historyId : undefined
+            }
+            busy={busy}
+            clearing={clearingHistory}
+            message={historyMessage}
+            onOpen={openAnalysis}
+            onClear={removeHistory}
+          />
         </div>
       </main>
     </>
