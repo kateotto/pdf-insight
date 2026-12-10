@@ -55,7 +55,7 @@ export function PdfUpload({
                 unit: 'megabyte',
                 maximumFractionDigits: 2,
               }).format(file.size / 1_000_000)
-            : 'Maksymalny rozmiar 10 MB'}
+            : 'PDF z tekstem lub skan. Do 10 MB.'}
         </p>
         <input
           ref={input}

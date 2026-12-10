@@ -24,11 +24,35 @@ export default defineConfig(({ command }) => {
     plugins: [
       react(),
       viteStaticCopy({
-        targets: ['cmaps', 'standard_fonts', 'wasm'].map((directory) => ({
-          src: 'node_modules/pdfjs-dist/' + directory,
-          dest: 'pdf-assets',
-          rename: { stripBase: 2 },
-        })),
+        targets: [
+          ...['cmaps', 'standard_fonts', 'wasm'].map((directory) => ({
+            src: 'node_modules/pdfjs-dist/' + directory,
+            dest: 'pdf-assets',
+            rename: { stripBase: 2 },
+          })),
+          {
+            src: [
+              'node_modules/tesseract.js/dist/worker.min.js',
+              'node_modules/tesseract.js/dist/worker.min.js.LICENSE.txt',
+              'node_modules/tesseract.js/LICENSE.md',
+            ],
+            dest: 'ocr',
+            rename: { stripBase: true },
+          },
+          {
+            src: [
+              'node_modules/tesseract.js-core/tesseract-core*-lstm.wasm.js',
+              'node_modules/tesseract.js-core/LICENSE',
+            ],
+            dest: 'ocr/core',
+            rename: { stripBase: true },
+          },
+          ...['eng', 'pol'].map((language) => ({
+            src: `node_modules/@tesseract.js-data/${language}/4.0.0_best_int/${language}.traineddata.gz`,
+            dest: 'ocr/lang',
+            rename: { stripBase: 4 },
+          })),
+        ],
       }),
     ],
   }

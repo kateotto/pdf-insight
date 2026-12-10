@@ -1,5 +1,6 @@
 import { MAX_FILE_BYTES, MAX_TEXT_LENGTH, pdfFileNameSchema } from './analysis'
 import type { Submission } from './analysis'
+import type { createPdfOcr } from './ocr'
 
 class PdfError extends Error {}
 
@@ -13,6 +14,7 @@ export function validateFile(file: File) {
 export async function readPdf(
   file: File,
   signal: AbortSignal,
+  onOcrPage: (page: number, pages: number) => void,
 ): Promise<Submission> {
   signal.throwIfAborted()
   const validationError = validateFile(file)
@@ -45,6 +47,8 @@ export async function readPdf(
     (destruction ??= loading.destroy().catch(() => undefined))
   const onAbort = () => void destroy()
   signal.addEventListener('abort', onAbort, { once: true })
+  const hasText = (text: string) => /[\p{L}\p{N}]/u.test(text)
+  let ocr: ReturnType<typeof createPdfOcr> | undefined
 
   try {
     const pdf = await loading.promise
@@ -55,15 +59,32 @@ export async function readPdf(
       signal.throwIfAborted()
       const page = await pdf.getPage(index)
       const content = await page.getTextContent()
-      const text = content.items
+      let text = content.items
         .map((item) =>
           'str' in item ? item.str + (item.hasEOL ? '\n' : ' ') : '',
         )
         .join('')
         .trim()
+      if (!hasText(text)) {
+        // A blank page has nothing to recognize.
+        const operators = await page.getOperatorList()
+        if (operators.fnArray.length > 0) {
+          onOcrPage(index, pdf.numPages)
+          try {
+            ocr ??= (await import('./ocr')).createPdfOcr(signal)
+            text = await ocr.recognize(page)
+          } catch (error) {
+            signal.throwIfAborted()
+            throw new PdfError(
+              `Nie udało się rozpoznać tekstu na stronie ${index}. Spróbuj ponownie lub wybierz wyraźniejszy skan.`,
+              { cause: error },
+            )
+          }
+        }
+      }
       page.cleanup()
 
-      if (text) {
+      if (hasText(text)) {
         length += text.length + (sections.length ? 2 : 0)
         if (length > MAX_TEXT_LENGTH) {
           throw new PdfError(
@@ -76,7 +97,7 @@ export async function readPdf(
 
     if (!sections.length) {
       throw new PdfError(
-        'PDF nie zawiera warstwy tekstowej. Wybierz dokument z zaznaczalnym tekstem.',
+        'Nie znaleziono czytelnego tekstu w PDF. Wybierz dokument z tekstem lub wyraźny skan.',
       )
     }
 
@@ -98,6 +119,7 @@ export async function readPdf(
     )
   } finally {
     signal.removeEventListener('abort', onAbort)
+    ocr?.close()
     await destroy()
   }
 }

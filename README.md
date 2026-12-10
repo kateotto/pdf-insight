@@ -1,7 +1,8 @@
 # PDF Insight
 
 Aplikacja React do podsumowywania dokumentów PDF i eksportu danych do JSON. PDF.js odczytuje
-tekst w przeglądarce. Po wybraniu analizy frontend wysyła tekst do API, które
+tekst w przeglądarce, a Tesseract.js rozpoznaje tekst na zeskanowanych stronach. Po wybraniu
+analizy frontend wysyła odczytany tekst do API, które
 kontaktuje się z Cloudflare Workers AI. Zod sprawdza wynik po stronie API i ponownie przed wyświetleniem.
 
 ## Uruchomienie lokalnego frontendu
@@ -60,8 +61,10 @@ Build sprawdza typy frontendu i API oraz tworzy statyczny frontend w `dist/`.
 
 ## Decyzje i ograniczenia
 
-- PDF musi zawierać warstwę tekstową i mieć maksymalnie 10 MB. Limit tekstu wynosi 120 000
-  znaków. OCR jest poza zakresem tej wersji.
+- Maksymalny rozmiar PDF to 10 MB, a limit odczytanego tekstu wynosi 120 000 znaków.
+  Na stronach bez czytelnej warstwy tekstowej uruchamia się OCR w językach polskim i angielskim.
+  Obrazy skanów są przetwarzane w przeglądarce. Czas i dokładność OCR zależą od jakości skanu
+  i wydajności urządzenia.
 - API wysyła cały tekst w jednym zapytaniu. Jeśli Workers AI odrzuci jego rozmiar, API
   dzieli tekst na części i scala wyniki w jeden JSON. Dzielona analiza może potrwać kilka
   minut. Łączny limit analizy wynosi 10 minut, a jedno żądanie może uruchomić do 48

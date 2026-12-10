@@ -111,29 +111,25 @@ export default function App() {
     if (!file || activeAnalysis.current) return
     const controller = new AbortController()
     activeAnalysis.current = controller
+    const showProgress = (message: string) => {
+      if (activeAnalysis.current === controller) {
+        setStatus({ kind: 'loading', message })
+      }
+    }
 
     let document = submission
     try {
       if (!document) {
-        setStatus({ kind: 'loading', message: 'Odczytuję tekst dokumentu…' })
-        document = await readPdf(file, controller.signal)
+        showProgress('Odczytuję tekst dokumentu…')
+        document = await readPdf(file, controller.signal, (page, pages) => {
+          showProgress(`Rozpoznaję tekst ze skanu. Strona ${page} z ${pages}…`)
+        })
         controller.signal.throwIfAborted()
         setSubmission(document)
       }
 
-      setStatus({
-        kind: 'loading',
-        message: 'Tworzę podsumowanie i porządkuję dane…',
-      })
-      const result = await analyzePdf(
-        document,
-        controller.signal,
-        (message) => {
-          if (activeAnalysis.current === controller) {
-            setStatus({ kind: 'loading', message })
-          }
-        },
-      )
+      showProgress('Tworzę podsumowanie i porządkuję dane…')
+      const result = await analyzePdf(document, controller.signal, showProgress)
       controller.signal.throwIfAborted()
       setStatus({ kind: 'success', result })
       void rememberAnalysis(result)
