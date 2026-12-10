@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "pdf-insight-api",
+  "main": "api/index.ts",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "dev": { "ip": "localhost", "port": 8787 },
+  "ai": { "binding": "AI", "remote": true },
+  "vars": {
+    "ALLOWED_ORIGIN": "http://localhost:5173",
+  },
+  "ratelimits": [
+    {
+      "name": "ANALYSIS_RATE",
+      "namespace_id": "10701",
+      "simple": { "limit": 4, "period": 60 },
+    },
+  ],
+  "env": {
+    "demo": {
+      "name": "pdf-insight-demo-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      "ai": { "binding": "AI", "remote": true },
+      "vars": {
+        "ALLOWED_ORIGIN": "https://kateotto.github.io",
+      },
+      "ratelimits": [
+        {
+          "name": "ANALYSIS_RATE",
+          "namespace_id": "10702",
+          "simple": { "limit": 4, "period": 60 },
+        },
+      ],
+    },
+  },
+}
